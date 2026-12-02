@@ -175,6 +175,19 @@ export function SiteHeader({
               {item.label}
             </Link>
           ))}
+          {user ? (
+            <button
+              className="mobile-nav-action"
+              type="button"
+              onClick={handleLogout}
+            >
+              LOG OUT
+            </button>
+          ) : (
+            <Link href="/login" onClick={() => setMenuOpen(false)}>
+              LOG IN
+            </Link>
+          )}
         </nav>
       )}
     </header>

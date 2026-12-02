@@ -44,6 +44,8 @@ const interests = [
   "Relaxing",
 ];
 
+const currencies = ["USD", "CAD", "EUR", "GBP"];
+
 export function PlanningView({
   tripId,
 }: {
@@ -429,16 +431,11 @@ export function PlanningView({
               <div className="inline-field">
                 <Label className="inline-field-label" htmlFor="planning-currency">CURRENCY</Label>
 
-                <select
+                <CurrencySelect
                   id="planning-currency"
                   value={currency}
-                  onChange={(event) => setCurrency(event.target.value)}
-                >
-                  <option value="USD">USD</option>
-                  <option value="CAD">CAD</option>
-                  <option value="EUR">EUR</option>
-                  <option value="GBP">GBP</option>
-                </select>
+                  onChange={setCurrency}
+                />
               </div>
 
               <Button
@@ -651,5 +648,53 @@ export function PlanningView({
         </section>
       )}
     </section>
+  );
+}
+
+function CurrencySelect({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="currency-select">
+      <button
+        id={id}
+        className="currency-select__trigger"
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        aria-labelledby={`${id}-label`}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>{value}</span>
+        <span aria-hidden="true">⌄</span>
+      </button>
+      {open && (
+        <div className="currency-select__options" role="listbox" aria-label="Currency options">
+          {currencies.map((currencyOption) => (
+            <button
+              key={currencyOption}
+              className="currency-select__option"
+              type="button"
+              role="option"
+              aria-selected={currencyOption === value}
+              onClick={() => {
+                onChange(currencyOption);
+                setOpen(false);
+              }}
+            >
+              {currencyOption}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

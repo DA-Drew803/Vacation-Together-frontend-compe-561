@@ -8,6 +8,12 @@ describe("My Trips navigation", () => {
     );
   });
 
+  it("opens the itinerary for a finalized trip", () => {
+    expect(getTripHref({ id: "trip-finalized", state: "FINALIZED" })).toBe(
+      "/trips/trip-finalized/itinerary",
+    );
+  });
+
   it("opens planning for an active trip", () => {
     expect(getTripHref({ id: "trip-2", state: "PLANNING" })).toBe(
       "/trips/trip-2/plan",

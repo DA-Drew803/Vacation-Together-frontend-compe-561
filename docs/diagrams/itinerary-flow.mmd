@@ -1,0 +1,13 @@
+flowchart TD
+    A[Group planning inputs] --> B[Members save dates, budgets, interests]
+    B --> C[Backend checks group readiness]
+    C --> D[Destination candidates generated]
+    D --> E[Members vote]
+    E --> F[Backend closes voting]
+    F --> G[Winning destination selected]
+    G --> H[LangGraph gathers trip context]
+    H --> I[OpenAI proposes itinerary]
+    I --> J[Backend validates itinerary]
+    J -->|Valid| K[Persist draft itinerary]
+    J -->|Invalid| L[Mark generation failed]
+    K --> M[Group reviews and approves]

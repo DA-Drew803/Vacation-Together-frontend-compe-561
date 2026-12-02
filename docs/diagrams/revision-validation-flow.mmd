@@ -1,0 +1,16 @@
+flowchart TD
+    A[User submits revision request] --> B[LangGraph interprets intent and scope]
+    B --> C[OpenAI generates patch]
+    C --> D[Validate proposed patch]
+
+    D -->|Valid| E[Merge patch with authoritative itinerary]
+    E --> F[Validate final itinerary]
+    F -->|Valid| G[Persist once and increment version]
+
+    D -->|Invalid| H{Attempts remaining?}
+    H -->|Yes| I[Send exact validation feedback to AI]
+    I --> C
+    H -->|No| J[Mark revision FAILED]
+    J --> K[Preserve current itinerary, version, and approvals]
+
+    F -->|Invalid| J

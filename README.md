@@ -54,6 +54,22 @@ This repository contains the web pages and user interactions for Vacation Togeth
 
 See [the web functional specification](docs/web-functional-spec.md) for the four-page flow, control behavior, and proposed API boundary.
 
+## Folder Structure
+
+```text
+src/
+├── app/                 # Next.js routes and page-level layouts
+├── components/          # Reusable feature and page components
+│   └── ui/              # shadcn/ui primitives
+├── features/            # Feature-specific modules and hooks
+├── Context/             # Authentication context/provider
+└── lib/
+    ├── api/             # Axios client and API modules
+    ├── auth/            # Authentication helpers
+    └── itinerary/       # Itinerary types and utilities
+Tests are colocated with components and features as *.test.* files.
+```
+
 ## Run locally
 
 Requires Node.js 20.9 or newer and Bun. Start the backend first, then install the dependencies recorded in `bun.lock`:
@@ -72,15 +88,19 @@ bun run typecheck
 bun run build
 ```
 
-Create `.env.local` when the services are not using their defaults:
+Copy `.env.example` to `.env.local` when the services are not using their defaults:
 
 ```dotenv
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
 ```
 
-The Maps key is optional for the core planning and voting workflow. Without it, map content is unavailable. The backend can use curated destination recommendations without OpenAI credentials; AI itinerary generation and revision require backend provider configuration.
+The Maps key is optional for the core planning and voting workflow. Without it, map content is unavailable. The backend must be running at the configured API URL. AI itinerary generation and revision require the backend provider configuration.
 
 ## Main workflow
 
 Register or sign in, create a trip, invite another account, and have each member save availability, budget, and preferences. Group Match then connects to destination results, voting, itinerary review, and group approval.
+
+## Demo Video
+
+[Open the demo video](public/images/demo.mov)
