@@ -90,7 +90,7 @@ export default function RegisterPage() {
           <Link href="/plan">DESTINATIONS</Link>
           <Link href="/trips">PLAN A TRIP</Link>
           <Link href="/my-trips">MY TRIP</Link>
-          <Link href="/#about">ABOUT</Link>
+          <Link href="/about">ABOUT</Link>
 
           <button
             className="login-theme-button"
