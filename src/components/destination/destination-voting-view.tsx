@@ -41,8 +41,8 @@ export function DestinationVotingView({ tripId }: { tripId: string }) {
   const [votingCandidateId, setVotingCandidateId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setError(null);
+  const refresh = useCallback(async (clearError = true) => {
+    if (clearError) setError(null);
     const [candidateResult, progressResult, voteResult, tripResult, itineraryResult] = await Promise.allSettled([getDestinationCandidates(tripId), getVotingProgress(tripId), getMyDestinationVote(tripId), getTrip(tripId), getItinerary(tripId)]);
     if (candidateResult.status === "rejected") throw candidateResult.reason;
     if (progressResult.status === "rejected") throw progressResult.reason;
@@ -66,10 +66,42 @@ export function DestinationVotingView({ tripId }: { tripId: string }) {
     }
   }, [refresh, tripId]);
 
+  const closed = progress?.status === "CLOSED" || Boolean(trip?.selected_destination_id);
+  const finalizingVote = Boolean(
+    progress
+    && !closed
+    && progress.eligible_count > 0
+    && progress.voted_count >= progress.eligible_count,
+  );
+
   useEffect(() => {
     const timer = window.setTimeout(() => { void ensureVotingStarted().catch((requestError) => setError(requestError instanceof Error ? requestError.message : "Unable to load destination voting.")).finally(() => setLoading(false)); }, 0);
     return () => window.clearTimeout(timer);
   }, [ensureVotingStarted]);
+
+  useEffect(() => {
+    if (progress?.status !== "OPEN") return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+    const delay = finalizingVote ? 500 : 2000;
+
+    const poll = async () => {
+      if (cancelled || votingCandidateId) return;
+      try {
+        await refresh(false);
+      } catch {
+        // Keep the current ballot visible and retry on the next poll.
+      }
+      if (!cancelled) timer = window.setTimeout(() => void poll(), delay);
+    };
+
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [finalizingVote, progress?.status, refresh, votingCandidateId]);
 
   async function generateCandidates() {
     setGenerating(true); setError(null);
@@ -91,12 +123,21 @@ export function DestinationVotingView({ tripId }: { tripId: string }) {
       }
       await refresh();
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "We couldn’t update your vote. Your previous vote is unchanged.");
+      const message = requestError instanceof Error ? requestError.message : "";
+      if (message.toLowerCase().includes("not frozen")) {
+        try {
+          await refresh();
+          setError("The ballot was updated. Please choose from the current candidates.");
+        } catch {
+          setError("The ballot was updated. Refresh the page before voting again.");
+        }
+      } else {
+        setError(message || "We couldn’t update your vote. Your previous vote is unchanged.");
+      }
     } finally { setVotingCandidateId(null); }
   }
 
   const selectedDestination = useMemo(() => candidates.find((candidate) => candidate.destination_id === progress?.selected_destination_id), [candidates, progress?.selected_destination_id]);
-  const closed = progress?.status === "CLOSED" || Boolean(trip?.selected_destination_id);
   const heroCandidate = useMemo(() => selectVotingHero(candidates, progress, myVote), [candidates, progress, myVote]);
   const [heroImage, setHeroImage] = useState<{ candidateId: string | null; url: string }>({ candidateId: null, url: genericTravelFallback });
 
@@ -125,7 +166,7 @@ export function DestinationVotingView({ tripId }: { tripId: string }) {
       const isWinner = candidate.destination_id === progress?.selected_destination_id;
       return <article className={`candidate-row${isMine ? " candidate-row--selected" : ""}${isWinner ? " candidate-row--winner" : ""}`} key={candidate.id}><div className="candidate-copy"><div className="candidate-heading"><h2>{candidate.name}</h2>{isWinner && <span className="candidate-badge">SELECTED</span>}</div><p className="candidate-meta">{Math.round(candidate.match_score * 100)}% match · {formatCost(candidate)}/person · {weatherLabel(candidate.weather)}</p><p className="candidate-reason">{candidate.reason}</p><p className="candidate-votes">{tally} {tally === 1 ? "vote" : "votes"}</p></div>{!closed && <button className={`candidate-vote-button${isMine ? " candidate-vote-button--selected" : ""}`} disabled={Boolean(votingCandidateId)} onClick={() => void vote(candidate.id)}>{votingCandidateId === candidate.id ? "SAVING…" : isMine ? "✓ YOUR VOTE" : "VOTE"}</button>}{closed && isWinner && <span className="candidate-locked">✓ GROUP CHOICE</span>}</article>;
     })}</section>}
-    {progress && <section className="voting-footer">{closed ? <><p className="eyebrow">DESTINATION SELECTED</p><h2>{selectedDestination?.name ?? "Your group’s destination is locked in."}</h2><p>Your destination is ready. The backend will reuse it for itinerary generation.</p><Button asChild className="primary-button voting-continue"><Link href={`/trips/${tripId}/itinerary`}>{hasItinerary ? "VIEW ITINERARY" : "CHECK ITINERARY"}</Link></Button></> : <><strong>{progress.voted_count} of {progress.eligible_count} travelers have voted.</strong><p>You can change your vote until voting closes.</p></>}</section>}
+    {progress && <section className="voting-footer">{closed ? <><p className="eyebrow">DESTINATION SELECTED</p><h2>{selectedDestination?.name ?? "Your group’s destination is locked in."}</h2><p>Your destination is ready. The backend will reuse it for itinerary generation.</p><Button asChild className="primary-button voting-continue"><Link href={`/trips/${tripId}/itinerary`}>{hasItinerary ? "VIEW ITINERARY" : "CHECK ITINERARY"}</Link></Button></> : finalizingVote ? <><div className="voting-pending-animation" aria-hidden="true" /><strong>VOTING…</strong><p>Everyone has voted. Finding the group choice.</p></> : <><strong>{progress.voted_count} of {progress.eligible_count} travelers have voted.</strong><p>You can change your vote until voting closes.</p></>}</section>}
     {error && <p className="inline-message inline-message--error">{error}</p>}
   </div>;
 }

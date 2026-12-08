@@ -87,9 +87,12 @@ export function DestinationResultsView({ tripId }: { tripId: string }) {
 
   if (loading) {
     return (
-      <div className="state-panel">
-        <p className="eyebrow">LOADING DESTINATIONS</p>
-        <p>Finding your group&apos;s best matches.</p>
+      <div className="state-panel state-panel--loading" role="status" aria-live="polite">
+        <div className="state-panel__animation" aria-hidden="true" />
+        <div>
+          <p className="eyebrow">LOADING DESTINATIONS</p>
+          <p>Finding your group&apos;s best matches with OpenAI.</p>
+        </div>
       </div>
     );
   }

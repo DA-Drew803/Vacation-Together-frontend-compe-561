@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { approveCurrentVersion, ApprovalProgress, getApprovalProgress } from "@/lib/api/approval";
+import { RevisionProgress } from "@/components/itinerary/revision-progress";
 import { getItinerary, Itinerary } from "@/lib/api/itinerary";
 
 export function ApprovalView({ tripId }: { tripId: string }) {
@@ -31,6 +32,32 @@ export function ApprovalView({ tripId }: { tripId: string }) {
     return () => window.clearTimeout(timer);
   }, [loadApproval]);
 
+  const approvalIsPending = Boolean(progress && !progress.finalized);
+
+  useEffect(() => {
+    if (!approvalIsPending || submitting) return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+
+    const poll = async () => {
+      if (cancelled) return;
+      try {
+        const currentProgress = await getApprovalProgress(tripId);
+        if (!cancelled) setProgress(currentProgress);
+      } catch {
+        // Keep the current approval state visible and retry on the next poll.
+      }
+      if (!cancelled) timer = window.setTimeout(() => void poll(), 2000);
+    };
+
+    void poll();
+    return () => {
+      cancelled = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [approvalIsPending, submitting, tripId]);
+
   async function approve() {
     if (!progress) return;
     setSubmitting(true);
@@ -45,7 +72,7 @@ export function ApprovalView({ tripId }: { tripId: string }) {
     }
   }
 
-  if (loading) return <div className="state-panel"><p className="eyebrow">LOADING APPROVAL</p><p>Checking the backend&apos;s current version and group progress.</p></div>;
+  if (loading) return <RevisionProgress message="Loading approval… Checking the current version and group progress." />;
   if (!progress) return <div className="state-panel"><p className="eyebrow">APPROVAL UNAVAILABLE</p><p>{error ?? "No approval progress was returned."}</p><button className="secondary-button" onClick={() => { setLoading(true); void loadApproval(); }}>TRY AGAIN</button></div>;
 
   const finalized = progress.finalized;
@@ -73,6 +100,7 @@ export function ApprovalView({ tripId }: { tripId: string }) {
         {finalized && <div className="approval-finalized"><strong>✓ ITINERARY FINALIZED</strong><p>Everyone approved Version {progress.version}.<br />Your trip is ready.</p></div>}
         {error && <p className="inline-message inline-message--error">{error}</p>}
         <div className="approval-actions">
+          {submitting && <RevisionProgress message="Saving your approval… Waiting for the group status to update." />}
           {!finalized && (currentMember?.approved ? <p className="approval-current">✓ YOU APPROVED VERSION {progress.version}</p> : <Button className="primary-button approval-button" disabled={submitting} onClick={() => void approve()}>{submitting ? "APPROVING…" : `APPROVE VERSION ${progress.version}`}</Button>)}
           <a className="text-link" href={`/trips/${tripId}/itinerary`}>BACK TO ITINERARY</a>
         </div>

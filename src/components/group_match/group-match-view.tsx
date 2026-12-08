@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getTripMembers, type TripMember } from "@/lib/api/approval";
-import { generateDestinationCandidates } from "@/lib/api/destination";
+import { generateDestinationCandidates, getDestinationCandidates } from "@/lib/api/destination";
 import { getGroupMatch, type GroupMatch } from "@/lib/api/trip";
 
 function formatDate(dateString: string) {
@@ -60,6 +60,26 @@ export function GroupMatchView({ tripId }: { tripId: string }) {
     const timer = window.setTimeout(() => void loadGroupMatch(), 0);
     return () => window.clearTimeout(timer);
   }, [loadGroupMatch]);
+
+  const checkForSharedCandidates = useCallback(async () => {
+    if (!groupMatch?.ready || generationLock.current) return;
+
+    try {
+      const candidates = await getDestinationCandidates(tripId);
+      if (candidates.length) {
+        router.push(`/trips/${encodeURIComponent(tripId)}/results`);
+      }
+    } catch {
+      // The next poll retries transient errors without interrupting planning.
+    }
+  }, [groupMatch?.ready, router, tripId]);
+
+  useEffect(() => {
+    if (!groupMatch?.ready) return;
+
+    const timer = window.setInterval(() => void checkForSharedCandidates(), 2000);
+    return () => window.clearInterval(timer);
+  }, [checkForSharedCandidates, groupMatch?.ready]);
 
   async function findDestinations() {
     if (!groupMatch?.ready || generationLock.current) return;
@@ -181,6 +201,24 @@ export function GroupMatchView({ tripId }: { tripId: string }) {
         <Alert className="group-match-feedback inline-message--error" role="alert">
           <AlertDescription>{generationError}</AlertDescription>
         </Alert>
+      )}
+
+      {groupMatch.ready && !generationError && (
+        <Alert className="group-match-feedback" role="status" aria-live="polite">
+          <AlertDescription>
+            Shared destinations are being prepared. This page will open voting automatically when they are ready.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {generating && (
+        <div className="state-panel state-panel--loading" role="status" aria-live="polite">
+          <div className="state-panel__animation" aria-hidden="true" />
+          <div>
+            <p className="eyebrow">FINDING DESTINATIONS</p>
+            <p>OpenAI is finding your group&apos;s best matches.</p>
+          </div>
+        </div>
       )}
 
       <Button
