@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import styles from "./itinerary-review.module.css";
 import { ItineraryReview } from "./itinerary-review";
+import { RevisionProgress } from "@/components/itinerary/revision-progress";
 import { RefineTrip } from "./refine-trip";
 import { useItineraryReview } from "./use-itinerary-review";
 
@@ -22,7 +23,7 @@ export function ItineraryReviewFeature(props: ItineraryReviewFeatureProps) {
   const review = useItineraryReview(props);
 
   if (review.isLoading && !review.itinerary) {
-    return <p className={styles.state} role="status">Loading itinerary…</p>;
+    return <RevisionProgress message="Loading itinerary… Your itinerary is being generated. This may take a few seconds." />;
   }
   if (!review.itinerary) {
     return (

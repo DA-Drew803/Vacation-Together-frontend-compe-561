@@ -81,7 +81,7 @@ describe("DestinationResultsView", () => {
     render(<DestinationResultsView tripId="trip-1" />);
 
     expect(
-      screen.getByText("Finding your group's best matches."),
+      screen.getByText("Finding your group's best matches with OpenAI."),
     ).toBeInTheDocument();
 
     expect(

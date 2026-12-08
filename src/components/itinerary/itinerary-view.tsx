@@ -1,16 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Coffee, Hotel, Landmark, Plane, Sparkles, Trees, Utensils } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ApprovalProgress, getApprovalProgress } from "@/lib/api/approval";
 import { apiFetchBlob } from "@/lib/api/client";
 import { getActivityPhotoUrl, getDestinationPhotoUrl, getItinerary, getRevision, Itinerary, ItineraryWeather, moveActivity, requestRevision, RevisionStatus, swapActivities } from "@/lib/api/itinerary";
-import { getGroupMatch, GroupMatch } from "@/lib/api/trip";
+import { getGroupMatch, getTrip, GroupMatch, Trip } from "@/lib/api/trip";
 import { genericTravelFallback } from "@/lib/destination-image";
 import { revisionFailureMessage } from "@/lib/itinerary/revision-failure";
 import type { ItineraryMapLocation } from "./itinerary-map";
+import { RevisionProgress } from "./revision-progress";
 
 const ItineraryMap = dynamic(() => import("./itinerary-map").then((module) => module.ItineraryMap), { ssr: false });
 
@@ -28,6 +30,30 @@ function formatHeroDate(value: string) {
   const date = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(date).toUpperCase();
+}
+
+function activityIconKind(purpose?: string) {
+  const value = purpose?.toLowerCase() ?? "";
+  if (value.includes("lodging") || value.includes("hotel")) return "lodging";
+  if (value.includes("food") || value.includes("meal") || value.includes("restaurant")) return "food";
+  if (value.includes("transport") || value.includes("travel") || value.includes("airport")) return "transport";
+  if (value.includes("culture") || value.includes("history") || value.includes("museum")) return "culture";
+  if (value.includes("outdoor") || value.includes("nature") || value.includes("beach") || value.includes("photo")) return "outdoor";
+  if (value.includes("relax") || value.includes("free time")) return "relaxation";
+  return "default";
+}
+
+function ActivityTypeIcon({ purpose }: { purpose?: string }) {
+  const iconProps = { "aria-hidden": true, size: 16, strokeWidth: 1.8 } as const;
+  switch (activityIconKind(purpose)) {
+    case "lodging": return <Hotel {...iconProps} />;
+    case "food": return <Utensils {...iconProps} />;
+    case "transport": return <Plane {...iconProps} />;
+    case "culture": return <Landmark {...iconProps} />;
+    case "outdoor": return <Trees {...iconProps} />;
+    case "relaxation": return <Coffee {...iconProps} />;
+    default: return <Sparkles {...iconProps} />;
+  }
 }
 
 function summarizeRevisionRequest(label: string, instruction: string) {
@@ -98,6 +124,7 @@ export function ItineraryView({ tripId }: { tripId: string }) {
   const [itinerary, setItinerary] = useState<Itinerary | null>(null);
   const [approval, setApproval] = useState<ApprovalProgress | null>(null);
   const [groupMatch, setGroupMatch] = useState<GroupMatch | null>(null);
+  const [trip, setTrip] = useState<Trip | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [revisionLabel, setRevisionLabel] = useState<string | null>(null);
@@ -147,15 +174,17 @@ export function ItineraryView({ tripId }: { tripId: string }) {
   const loadItinerary = useCallback(async () => {
     setError(null);
     try {
-      const [itineraryResult, approvalResult, groupMatchResult] = await Promise.allSettled([
+      const [itineraryResult, approvalResult, groupMatchResult, tripResult] = await Promise.allSettled([
         getItinerary(tripId),
         getApprovalProgress(tripId),
         getGroupMatch(tripId),
+        getTrip(tripId),
       ]);
       if (itineraryResult.status === "rejected") throw itineraryResult.reason;
       setItinerary(itineraryResult.value);
       if (approvalResult.status === "fulfilled") setApproval(approvalResult.value);
       if (groupMatchResult.status === "fulfilled") setGroupMatch(groupMatchResult.value);
+      if (tripResult.status === "fulfilled") setTrip(tripResult.value);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Unable to load the itinerary.");
     } finally {
@@ -309,7 +338,7 @@ export function ItineraryView({ tripId }: { tripId: string }) {
     void revise("CUSTOM REQUEST", instruction);
   }
 
-  if (loading) return <StatePanel title="LOADING ITINERARY" detail="Checking the latest shared version." />;
+  if (loading) return <StatePanel animated title="LOADING ITINERARY" detail="Checking the latest shared version." />;
   if (error && !itinerary) {
     return <StatePanel title="ITINERARY UNAVAILABLE" detail={error} action={<button className="secondary-button" onClick={() => { setLoading(true); void loadItinerary(); }}>TRY AGAIN</button>} />;
   }
@@ -328,8 +357,8 @@ export function ItineraryView({ tripId }: { tripId: string }) {
       <header className="itinerary-hero">
         <div className="itinerary-hero-image" role="img" aria-label={`${heroDestination} destination`} style={{ backgroundImage: `linear-gradient(135deg, rgb(19 21 17 / 14%), rgb(19 21 17 / 58%)), url("${renderedHeroImage}")` }} />
         <div className="itinerary-hero-info">
-          <p className="eyebrow">{heroDestination}</p>
-          <h1>Your group itinerary</h1>
+          <p className="eyebrow">{trip?.name ?? "YOUR TRIP"}</p>
+          <h1>{heroDestination}</h1>
           <p className="itinerary-hero-dates">{itinerary.days.length} {itinerary.days.length === 1 ? "DAY" : "DAYS"}{heroDates ? ` · ${heroDates}` : ""}</p>
           <p className="itinerary-hero-version">VERSION {itinerary.version} · {heroApproval}</p>
         </div>
@@ -396,7 +425,7 @@ export function ItineraryView({ tripId }: { tripId: string }) {
                       }}
                     >
                       <ActivityPhoto activity={activity} />
-                      <span className="activity-copy">{activity.purpose && <small className="activity-purpose">{activity.purpose}</small>}<strong>{activity.title}</strong>{activity.rating !== undefined && <small className="itinerary-place-rating">★ {activity.rating.toFixed(1)}{activity.rating_count ? ` · ${activity.rating_count.toLocaleString()} reviews` : ""}</small>}{activity.location && <small>{activity.location}</small>}<small className="activity-hint">{isRevising ? "" : "Drag to move"}</small></span>
+                      <span className="activity-copy"><span className="activity-heading"><span className="activity-type-icon" aria-hidden="true"><ActivityTypeIcon purpose={activity.purpose} /></span>{activity.purpose && <small className="activity-purpose">{activity.purpose}</small>}</span><strong>{activity.title}</strong>{activity.rating !== undefined && <small className="itinerary-place-rating">★ {activity.rating.toFixed(1)}{activity.rating_count ? ` · ${activity.rating_count.toLocaleString()} reviews` : ""}</small>}{activity.location && <small>{activity.location}</small>}<small className="activity-hint">{isRevising ? "" : "Drag to move"}</small></span>
                       <span>{formatMoney(activity.estimated_cost, itinerary.estimated_total_cost.currency)}</span>
                     </button>
                   ))}
@@ -465,7 +494,7 @@ export function ItineraryView({ tripId }: { tripId: string }) {
               {revisionLabel && <button className="revision-chat__cancel" type="button" onClick={cancelRevisionWait}>CANCEL WAIT</button>}
             </div>
           </form>
-          {revisionLabel && <p className="inline-message">Updating your itinerary…</p>}
+          {revisionLabel && <RevisionProgress />}
           {revisionMessage && <p className={`inline-message revision-message${revisionMessage.startsWith("Revision couldn’t be applied") ? " revision-message--failure" : ""}`}>{revisionMessage}</p>}
           <div className="revision-panel__actions">
             {revisionMessage?.startsWith("Revision couldn’t be applied") && <button className="revision-chat__retry" type="button" onClick={retryRevision}>TRY AGAIN</button>}
@@ -595,6 +624,9 @@ function weatherConditionLabel(condition: string) {
   return "Weather";
 }
 
-function StatePanel({ title, detail, action }: { title: string; detail: string; action?: React.ReactNode }) {
-  return <div className="state-panel"><p className="eyebrow">{title}</p><p>{detail}</p>{action}</div>;
+function StatePanel({ title, detail, action, animated = false }: { title: string; detail: string; action?: React.ReactNode; animated?: boolean }) {
+  return <div className={`state-panel${animated ? " state-panel--loading" : ""}`} role={animated ? "status" : undefined} aria-live={animated ? "polite" : undefined}>
+    {animated && <span className="state-panel__animation" aria-hidden="true" />}
+    <div><p className="eyebrow">{title}</p><p>{detail}</p>{action}</div>
+  </div>;
 }

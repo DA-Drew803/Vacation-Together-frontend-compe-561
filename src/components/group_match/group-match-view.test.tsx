@@ -6,6 +6,7 @@ import { GroupMatchView } from "./group-match-view";
 
 const mocks = vi.hoisted(() => ({
   generateDestinationCandidates: vi.fn(),
+  getDestinationCandidates: vi.fn(),
   getGroupMatch: vi.fn(),
   getTripMembers: vi.fn(),
   push: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/lib/api/approval", () => ({ getTripMembers: mocks.getTripMembers }));
 vi.mock("@/lib/api/destination", () => ({
   generateDestinationCandidates: mocks.generateDestinationCandidates,
+  getDestinationCandidates: mocks.getDestinationCandidates,
 }));
 vi.mock("@/lib/api/trip", () => ({ getGroupMatch: mocks.getGroupMatch }));
 
@@ -42,6 +44,7 @@ beforeEach(() => {
   mocks.getGroupMatch.mockResolvedValue(readyMatch);
   mocks.getTripMembers.mockResolvedValue(members);
   mocks.generateDestinationCandidates.mockResolvedValue([]);
+  mocks.getDestinationCandidates.mockResolvedValue([]);
 });
 
 describe("GroupMatchView", () => {
@@ -110,6 +113,27 @@ describe("GroupMatchView", () => {
       expect(mocks.push).toHaveBeenCalledWith("/trips/trip%2Fone/results");
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("redirects a waiting member to voting when shared candidates appear", async () => {
+    mocks.getDestinationCandidates
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "candidate-1" }]);
+    vi.useFakeTimers();
+    try {
+      render(<GroupMatchView tripId="trip/one" />);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4000);
+      });
+
+      expect(mocks.getDestinationCandidates).toHaveBeenCalledWith("trip/one");
+    expect(mocks.push).toHaveBeenCalledWith("/trips/trip%2Fone/results");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("preserves loaded content when candidate generation fails", async () => {

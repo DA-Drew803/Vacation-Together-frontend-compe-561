@@ -538,11 +538,13 @@ a:focus-visible {
 .move-activity-option { display: block; width: 100%; border: 0; padding: 9px 12px; background: transparent; color: var(--page-text); font: inherit; font-size: 11px; line-height: 1.35; text-align: left; }
 .move-activity-option:hover, .move-activity-option:focus-visible { background: color-mix(in srgb, var(--surface) 78%, var(--accent)); color: var(--accent); outline: 0; }
 .day-number { color: var(--page-muted); font-size: 10px; font-weight: 700; letter-spacing: 0.13em; }
-.activity-row { display: flex; justify-content: space-between; width: 100%; gap: 20px; border: 0; padding: 0 10px 14px 0; background: transparent; color: inherit; font: inherit; line-height: 1.35; text-align: left; }
+.activity-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: start; width: 100%; gap: 20px; border: 0; padding: 0 10px 14px 0; background: transparent; color: inherit; font: inherit; line-height: 1.35; text-align: left; }
 .activity-row--selected { color: var(--accent); }
 .activity-photo { width: 112px; min-width: 112px; height: 76px; object-fit: cover; border: 1px solid var(--page-rule); background: var(--surface); }
 .activity-photo--empty { display: grid; place-items: center; color: var(--page-muted); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
-.activity-copy { display: grid; gap: 4px; }
+.activity-copy { display: grid; min-width: 0; gap: 4px; }
+.activity-heading { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.activity-type-icon { display: inline-grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--page-rule)); border-radius: 50%; color: var(--accent); font-size: 13px; line-height: 1; }
 .activity-copy small { color: var(--page-muted); font-size: 12px; line-height: 1.4; }
 .itinerary-place-rating { color: var(--accent) !important; }
 .activity-purpose { color: var(--accent) !important; font-size: 10px !important; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
@@ -573,12 +575,22 @@ a:focus-visible {
 .inline-message { margin: 16px 0; color: var(--page-muted); font-size: 12px; line-height: 1.5; }
 .revision-message { white-space: pre-line; }
 .revision-message--failure { color: #df8d7e; }
+.revision-progress { display: inline-flex; align-items: center; gap: 10px; }
+.revision-progress-visual { width: 64px; height: 64px; flex: 0 0 64px; border: 1px solid var(--page-rule); border-radius: 8px; background: var(--surface) url("/images/travel-revision-loading.gif") center / cover no-repeat; }
 .revision-chat__retry { margin-top: 4px; border: 0; padding: 0; background: transparent; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
 .revision-chat__retry:hover { color: var(--page-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .revision-progress-visual { background-image: none; }
+  .voting-pending-animation { background-image: none; }
+  .state-panel__animation { background-image: none; }
+}
 .revision-panel__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; margin-top: 30px; }
 .inline-message--error { color: #df8d7e; }
 .revision-panel__actions .text-link { margin-top: 0; }
 .state-panel { max-width: 560px; margin: 100px auto; padding: 40px; background: var(--surface); }
+.state-panel--loading { display: flex; align-items: center; gap: 20px; }
+.state-panel__animation { width: 82px; height: 82px; flex: 0 0 82px; border: 1px solid var(--page-rule); border-radius: 10px; background: var(--surface) url("/images/travel-revision-loading.gif") center / cover no-repeat; }
 .state-panel p:not(.eyebrow) { color: var(--page-muted); line-height: 1.6; }
 
 .voting-shell { max-width: 860px; margin: 0 auto; padding: 54px clamp(24px, 6vw, 72px) 100px; }
@@ -612,6 +624,7 @@ a:focus-visible {
 .candidate-row--selected .candidate-vote-button--selected { border-color: #C79A2B; background: #C79A2B; color: #191914; }
 .candidate-vote-button:disabled { cursor: wait; opacity: .55; }
 .voting-footer { margin-top: 44px; padding-top: 28px; border-top: 1px solid var(--page-rule); color: var(--page-muted); }
+.voting-pending-animation { width: 82px; height: 82px; margin-bottom: 14px; border: 1px solid var(--page-rule); border-radius: 10px; background: var(--surface) url("/images/voting-pending.gif") center / cover no-repeat; }
 .voting-footer strong { color: var(--page-text); font-size: 14px; letter-spacing: .05em; }
 .voting-footer h2 { margin: 14px 0 8px; color: var(--page-text); font-family: "Cormorant Garamond", Georgia, serif; font-size: clamp(38px, 5vw, 64px); font-weight: 400; line-height: .92; }
 .voting-footer p { max-width: 520px; line-height: 1.6; }
@@ -1009,6 +1022,15 @@ a:focus-visible {
 
 .login-register { margin: 24px 0 0; color: var(--login-button); font-size: 16px; font-weight: 700; }
 .login-register a { color: inherit; }
+
+@media (min-width: 701px) {
+  .login-header { display: none; }
+  .login-content { width: min(544px, calc(100% - 48px)); margin-top: 32px; text-align: center; }
+  .login-content h1 { margin-top: 36px; margin-bottom: 28px; font-size: clamp(58px, 5vw, 70px); }
+  .login-description { margin-bottom: 28px; }
+  .login-form, .login-field { text-align: left; }
+  .login-register { text-align: left; }
+}
 
 @media (max-width: 700px) {
   .login-page { background: linear-gradient(to bottom, var(--login-top) 0 calc(100% - 59px), var(--login-bottom) calc(100% - 59px) 100%); }
