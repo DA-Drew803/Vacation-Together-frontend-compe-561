@@ -2,21 +2,42 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+
+import { useAuth } from "@/Context/auth-context";
 import { SiteHeader } from "@/components/site-header";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Alert,
+  AlertDescription,
+} from "@/components/ui/alert";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { listTrips, type Trip } from "@/lib/api/trip";
-import { getAccessToken } from "@/lib/auth/session";
+import {
+  listTrips,
+  type Trip,
+} from "@/lib/api/trip";
 import { getTripHref } from "@/lib/trip-navigation";
 
 export default function MyTripsPage() {
+  const {
+    user,
+    isLoading: authLoading,
+  } = useAuth();
+
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!getAccessToken()) {
+    if (authLoading) {
+      return;
+    }
+
+    if (!user) {
       queueMicrotask(() => setLoading(false));
       return;
     }
@@ -33,16 +54,19 @@ export default function MyTripsPage() {
         );
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [authLoading, user]);
 
   return (
     <main className="my-trips-page">
       <SiteHeader />
+
       <div className="my-trips-shell">
         <div
           className="my-trips-banner"
-          role="img" aria-label="Friends enjoying a trip together"
+          role="img"
+          aria-label="Friends enjoying a trip together"
         />
+
         <section
           className="my-trips-content"
           aria-labelledby="my-trips-heading"
@@ -54,20 +78,31 @@ export default function MyTripsPage() {
           </div>
 
           {loading ? (
-            <p className="my-trips-notice" role="status">
+            <p
+              className="my-trips-notice"
+              role="status"
+            >
               Loading trips...
             </p>
-          ) : !getAccessToken() ? (
+          ) : !user ? (
             <p className="my-trips-notice">
               Please{" "}
-              <Link className="text-link" href="/login?next=/my-trips">
+              <Link
+                className="text-link"
+                href="/login?next=/my-trips"
+              >
                 log in
               </Link>{" "}
               to see your trips.
             </p>
           ) : error ? (
-            <Alert className="form-error" role="alert">
-              <AlertDescription className="form-feedback-copy">{error}</AlertDescription>
+            <Alert
+              className="form-error"
+              role="alert"
+            >
+              <AlertDescription className="form-feedback-copy">
+                {error}
+              </AlertDescription>
             </Alert>
           ) : trips.length === 0 ? (
             <p className="my-trips-notice">
@@ -84,21 +119,34 @@ export default function MyTripsPage() {
                 >
                   <Card className="my-trip-card">
                     <CardHeader className="my-trip-card-header">
-                      <CardTitle className="my-trip-card-title">{trip.name}</CardTitle>
+                      <CardTitle className="my-trip-card-title">
+                        {trip.name}
+                      </CardTitle>
+
                       <CardDescription className="my-trip-card-meta">
-                        {trip.state.replaceAll("_", " ").toLowerCase()}
+                        {trip.state
+                          .replaceAll("_", " ")
+                          .toLowerCase()}
                       </CardDescription>
                     </CardHeader>
+
                     <span className="my-trip-card-action">
-                      OPEN TRIP <span aria-hidden="true">→</span>
+                      OPEN TRIP{" "}
+                      <span aria-hidden="true">→</span>
                     </span>
                   </Card>
                 </Link>
               ))}
             </div>
           )}
-          <Button asChild className="my-trips-create">
-            <Link href="/trips">CREATE A NEW TRIP</Link>
+
+          <Button
+            asChild
+            className="my-trips-create"
+          >
+            <Link href="/trips">
+              CREATE A NEW TRIP
+            </Link>
           </Button>
         </section>
       </div>
