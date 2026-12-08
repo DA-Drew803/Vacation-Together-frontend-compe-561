@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+
 import {
   getCurrentUser,
   login as apiLogin,
@@ -17,7 +18,10 @@ import {
   register as apiRegister,
   type CurrentUser,
 } from "@/lib/api/auth";
-import { getAccessToken, subscribeToAuthSession } from "@/lib/auth/session";
+
+import {
+  subscribeToAuthSession,
+} from "@/lib/auth/session";
 
 type AuthContextValue = {
   user: CurrentUser | null;
@@ -51,47 +55,64 @@ export function AuthProvider({
 
   const refreshUser = useCallback(async () => {
     const currentOperation = ++operationId.current;
-    if (!getAccessToken()) {
-      if (currentOperation === operationId.current) setUser(null);
-      return;
-    }
 
     try {
       const currentUser = await getCurrentUser();
-      if (currentOperation === operationId.current) setUser(currentUser);
+
+      if (currentOperation === operationId.current) {
+        setUser(currentUser);
+      }
     } catch {
-      if (currentOperation === operationId.current) setUser(null);
+      if (currentOperation === operationId.current) {
+        setUser(null);
+      }
     }
   }, []);
 
   useEffect(() => {
     let active = true;
-    const restore = getAccessToken() ? getCurrentUser() : Promise.resolve(null);
-    void restore.then(
-      (currentUser) => { if (active) setUser(currentUser); },
-      () => { if (active) setUser(null); },
-    ).finally(() => { if (active) setIsLoading(false); });
+
+    void getCurrentUser()
+      .then((currentUser) => {
+        if (active) {
+          setUser(currentUser);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
 
     const unsubscribe = subscribeToAuthSession(() => {
-      if (!getAccessToken()) {
-        operationId.current += 1;
-        setUser(null);
-      }
+      operationId.current += 1;
+      setUser(null);
     });
-    const handleStorage = () => { void refreshUser(); };
-    window.addEventListener("storage", handleStorage);
+
     return () => {
       active = false;
       unsubscribe();
-      window.removeEventListener("storage", handleStorage);
     };
-  }, [refreshUser]);
+  }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const currentUser = await apiLogin(email, password);
+    async (
+      email: string,
+      password: string,
+    ) => {
+      const currentUser = await apiLogin(
+        email,
+        password,
+      );
+
       operationId.current += 1;
       setUser(currentUser);
+
       return currentUser;
     },
     [],
@@ -108,17 +129,24 @@ export function AuthProvider({
         email,
         password,
       );
+
       operationId.current += 1;
       setUser(currentUser);
+
       return currentUser;
     },
     [],
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
     operationId.current += 1;
-    apiLogout();
     setUser(null);
+
+    try {
+      await apiLogout();
+    } catch {
+      // The user is already signed out locally.
+    }
   }, []);
 
   const value = useMemo(
@@ -153,7 +181,7 @@ export function useAuth() {
 
   if (!context) {
     throw new Error(
-      "useAuth must be used inside an AuthProvider",
+      "useAuth must be used inside AuthProvider",
     );
   }
 
