@@ -79,7 +79,7 @@ Protected pages require an authenticated active TripMember. Signed-out users sho
 | **Destinations** | Open the active Trip's results when available; otherwise open Planning with an explanation. |
 | **Plan a Trip** | Open Planning or Trip creation when no Trip is active. |
 | **My Trip** | Open the active Trip at its current stage. |
-| **About** | Go to the English About section on the Landing page (`/#about`). |
+| **About** | Go to the English About page (`/about`). |
 | Account control | Show authentication or account/sign-out behavior appropriate to session state. |
 
 Do not display a control that appears functional but has no implemented action.
