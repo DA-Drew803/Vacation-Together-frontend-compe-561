@@ -1,0 +1,29 @@
+Vacation Together - Final Project Summary
+
+Vacation Together is a collaborative travel-planning website where users can register, log in, create or join group trips, invite travelers by email, submit private availability, budgets, and interests, compare AI-recommended destinations, vote as a group, generate a shared itinerary, request AI revisions, and approve the final plan. The frontend uses Next.js, ShadCN UI, and Tailwind CSS, while the backend uses Python FastAPI, UV, PostgreSQL, Docker Compose, OpenAI, Google Places, and weather services. Authentication uses access and refresh tokens in HttpOnly cookies, and frontend API calls communicate with the FastAPI backend. The project includes rate limiting for AI requests, automatic polling for results, voting, and approval updates, loading animations for longer AI operations, direct invitation email delivery through Resend, responsive desktop/mobile layouts, itinerary activity icons, validation, unit tests, and frontend/backend integration tests.
+
+Feedback addressed from the class demo:
+
+- Replaced the Gmail draft workflow with direct invitation email delivery.
+- Added synchronized polling so users do not need to refresh after group updates.
+- Added loading animations while AI generates destinations, revisions, or itineraries.
+- Improved mobile and desktop responsiveness.
+- Moved authentication tokens from browser storage to HttpOnly cookies.
+- Added AI request rate limiting.
+- Polished itinerary spacing, alignment, and activity icons.
+- Updated closed and finalized trip navigation to open the itinerary directly.
+
+Suggested 10-minute demo order:
+
+1. Register and log in.
+2. Create a trip and invite another traveler by email.
+3. Show the invitation email and accept it as the second user.
+4. Submit availability, budget, and preferences for both users.
+5. Generate and review destination recommendations.
+6. Vote as both travelers and show synchronized vote updates.
+7. Generate the shared itinerary and show the loading animation.
+8. Submit an AI itinerary revision and show the progress state.
+9. Approve the itinerary as both users and show synchronization.
+10. Open the finalized itinerary and briefly show the responsive mobile layout.
+
+Team contributions should be demonstrated by naming the contributor responsible for each feature during the video and showing the related GitHub branch or pull request.
