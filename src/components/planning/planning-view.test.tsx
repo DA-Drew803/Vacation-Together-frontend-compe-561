@@ -83,3 +83,78 @@ describe("PlanningView", () => {
     );
   });
 });
+
+it("shows success when the invitation email is sent", async () => {
+  mocks.createInvitation.mockResolvedValue({
+    id: "invite-1",
+    trip_id: "trip-1",
+    inviter_id: "user-1",
+    invitee_email: "friend@example.com",
+    status: "PENDING",
+    created_at: "2026-12-08T00:00:00Z",
+    expires_at: "2026-12-15T00:00:00Z",
+    token: "test-token",
+    email_sent: true,
+  });
+
+  render(<PlanningView tripId="trip-1" />);
+
+  const emailInput = await screen.findByLabelText("TRAVELER EMAIL");
+
+  fireEvent.change(emailInput, {
+    target: { value: "friend@example.com" },
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "CREATE INVITE" }),
+  );
+
+  await waitFor(() => {
+    expect(mocks.createInvitation).toHaveBeenCalledWith(
+      "trip-1",
+      "friend@example.com",
+    );
+  });
+
+  expect(
+    await screen.findByText(/Invitation email sent successfully/),
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("button", { name: "COPY LINK" }),
+  ).toBeInTheDocument();
+});
+
+it("keeps the invitation link when the email could not be sent", async () => {
+  mocks.createInvitation.mockResolvedValue({
+    id: "invite-1",
+    trip_id: "trip-1",
+    inviter_id: "user-1",
+    invitee_email: "friend@example.com",
+    status: "PENDING",
+    created_at: "2026-12-08T00:00:00Z",
+    expires_at: "2026-12-15T00:00:00Z",
+    token: "test-token",
+    email_sent: false,
+  });
+
+  render(<PlanningView tripId="trip-1" />);
+
+  const emailInput = await screen.findByLabelText("TRAVELER EMAIL");
+
+  fireEvent.change(emailInput, {
+    target: { value: "friend@example.com" },
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "CREATE INVITE" }),
+  );
+
+  expect(
+    await screen.findByText(/Invitation created, but the email could not be sent/),
+  ).toBeInTheDocument();
+
+  expect(
+    screen.getByRole("button", { name: "COPY LINK" }),
+  ).toBeInTheDocument();
+});
