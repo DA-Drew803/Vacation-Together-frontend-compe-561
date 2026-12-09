@@ -9,6 +9,7 @@ export type Invitation = {
   created_at: string;
   expires_at: string;
   token?: string;
+  email_sent?: boolean;
 };
 
 export function listInvitations(tripId: string) {

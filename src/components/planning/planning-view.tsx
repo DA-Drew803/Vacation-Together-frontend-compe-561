@@ -20,7 +20,6 @@ import {
   updateMyAvailability,
   updateMyBudget,
 } from "@/lib/api/member-planning";
-import { buildInvitationEmailDraft, buildInvitationGmailUrl, buildInvitationMailto } from "@/lib/invitation-email";
 import {
   getMyPreferences,
   updateMyPreferences,
@@ -61,7 +60,6 @@ export function PlanningView({
   const [selected, setSelected] = useState<string[]>([]);
   const [email, setEmail] = useState("");
   const [inviteLink, setInviteLink] = useState<string | null>(null);
-  const [inviteeEmail, setInviteeEmail] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [budget, setBudget] = useState("");
@@ -246,14 +244,21 @@ export function PlanningView({
       }`;
 
       setInviteLink(link);
-      setInviteeEmail(email.trim());
       setEmail("");
 
       try {
         await navigator.clipboard.writeText(link);
-        setStatus("Invite created and copied to your clipboard.");
+        setStatus(
+          invitation.email_sent
+            ? "Invitation email sent successfully. Link copied to your clipboard."
+            : "Invitation created, but the email could not be sent. Link copied to your clipboard.",
+        );
       } catch {
-        setStatus("Invite created. Copy the link or draft an email below.");
+        setStatus(
+          invitation.email_sent
+            ? "Invitation email sent successfully."
+            : "Invitation created, but the email could not be sent. You can copy the link below.",
+        );
       }
     } catch (cause) {
       setError(
@@ -277,26 +282,6 @@ export function PlanningView({
     }
   }
 
-  async function draftInviteEmail() {
-    if (!inviteLink) return;
-
-    const draft = buildInvitationEmailDraft(inviteeEmail, inviteLink);
-    const gmailWindow = window.open(
-      buildInvitationGmailUrl(inviteeEmail, inviteLink),
-      "_blank",
-      "noopener,noreferrer",
-    );
-    if (gmailWindow) {
-      setStatus("Gmail draft opened.");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(`To: ${draft.to}\nSubject: ${draft.subject}\n\n${draft.body}`);
-      setStatus("Email draft copied. Paste it into your email app.");
-    } catch {
-      window.location.href = buildInvitationMailto(inviteeEmail, inviteLink);
-    }
-  }
 
   async function removeMember(member: TripMember) {
     if (
@@ -633,14 +618,6 @@ export function PlanningView({
                   onClick={() => void copyInviteLink()}
                 >
                   COPY LINK
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="outline-button"
-                  onClick={() => void draftInviteEmail()}
-                >
-                  DRAFT EMAIL
                 </Button>
               </div>
             </div>
