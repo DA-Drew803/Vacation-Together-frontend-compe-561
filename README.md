@@ -97,6 +97,12 @@ NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=
 
 The Maps key is optional for the core planning and voting workflow. Without it, map content is unavailable. The backend must be running at the configured API URL. AI itinerary generation and revision require the backend provider configuration.
 
+## Run with Docker
+
+The backend repository's `docker-compose.yml` starts this frontend, the API, and PostgreSQL
+together. Keep both repositories in the same parent directory, configure the backend `.env`,
+and run `docker compose up --build` from the backend directory. Open `http://localhost:3000`.
+
 ## Main workflow
 
 Register or sign in, create a trip, invite another account, and have each member save availability, budget, and preferences. Group Match then connects to destination results, voting, itinerary review, and group approval.

@@ -157,7 +157,7 @@ export async function apiFetch<T>(
     method: options.method ?? "GET",
     headers: Object.fromEntries(headers.entries()),
     data,
-    signal: options.signal,
+    signal: options.signal ?? undefined,
     withCredentials: options.credentials !== "omit",
   });
 
